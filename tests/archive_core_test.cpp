@@ -12,11 +12,11 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using lerpos::archive::ArchiveCancelHandle;
-using lerpos::archive::ArchiveInspector;
-using lerpos::archive::CompressionLevel;
-using lerpos::archive::ConflictChoice;
-using lerpos::archive::ConflictInfo;
+using lerp::archive::ArchiveCancelHandle;
+using lerp::archive::ArchiveInspector;
+using lerp::archive::CompressionLevel;
+using lerp::archive::ConflictChoice;
+using lerp::archive::ConflictInfo;
 
 #define REQUIRE(cond)                                                                           \
     do {                                                                                        \

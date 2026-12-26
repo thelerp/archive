@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(LERP_FILES_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../lerp-files/engine"
+set(LERP_FILES_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../files/engine"
     CACHE PATH "Path to the vendored Luciole engine directory")
 add_subdirectory("${LERP_FILES_ENGINE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/engine")
 

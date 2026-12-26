@@ -30,7 +30,7 @@
 #include <unistd.h>
 #include <utility>
 
-namespace lerpos::archive {
+namespace lerp::archive {
 
 void secureWipe(std::string& secret) {
     if (!secret.empty()) {
@@ -1764,4 +1764,4 @@ bool ArchiveInspector::createArchive(
     return true;
 }
 
-} // namespace lerpos::archive
+} // namespace lerp::archive

@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace lerpos::archive {
+namespace lerp::archive {
 
 enum class CompressionLevel { Fast, Balanced, Maximum };
 
@@ -259,4 +259,4 @@ public:
     );
 };
 
-} // namespace lerpos::archive
+} // namespace lerp::archive
