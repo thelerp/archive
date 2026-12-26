@@ -14,8 +14,9 @@
 #include <vector>
 
 using namespace lerp::kit;
+namespace T = lerp::kit::Tokens;
 
-namespace lerpos::archive {
+namespace lerp::archive {
 
 namespace {
 
@@ -72,99 +73,96 @@ QString decodeUtf8Safe(const std::vector<std::uint8_t>& bytes, bool truncated) {
 
 void ArchiveApp::buildPreviewDrawer() {
   // Right Collapsible Quick Preview Drawer (Managed by OverlaySplitView)
-  m_previewDrawer = new FlexItem(FlexDirection::Column);
-  m_previewDrawer->setBackground(ColorRole::SidebarBg, Tokens::Radius::None);
-  m_previewDrawer->setPadding(Tokens::Space::Lg, Tokens::Space::Lg);
-  m_previewDrawer->setSpacing(Tokens::Space::Md);
-  m_splitView->setSidebar(m_previewDrawer, kPreviewDrawerWidth);
-  m_splitView->setShowSidebar(false);
-
-  auto* pvHdr = new FlexItem(FlexDirection::Row);
-  pvHdr->setAlign(FlexAlign::Center);
-  auto* pvHeading = new Label();
-  pvHeading->setText(QStringLiteral("Quick Preview"));
-  pvHeading->setFontSize(Tokens::Type::BodySm);
-  pvHeading->setFontWeight(QFont::DemiBold);
-  pvHeading->setColorRole(ColorRole::Text);
-  pvHdr->addChild(pvHeading, 1.0);
-  pvHdr->addChild(makeIconButton(IconId::X, [this]() { togglePreviewDrawer(); },
-                                 Tokens::ControlSize::Xs, 13.0, ButtonVariant::Ghost, true), 0.0);
-  m_previewDrawer->addChild(pvHdr, 0.0);
-
-  m_pvNameLbl = new Label();
-  m_pvNameLbl->setText(QStringLiteral("Select a file to preview"));
-  m_pvNameLbl->setFontSize(Tokens::Type::BodySm);
-  m_pvNameLbl->setFontWeight(QFont::DemiBold);
-  m_pvNameLbl->setColorRole(ColorRole::Text);
-  m_pvNameLbl->setElide(TextElide::Right);
-  m_previewDrawer->addChild(m_pvNameLbl, 0.0);
-
-  m_pvMetaLbl = new Label();
-  m_pvMetaLbl->setFontSize(Tokens::Type::Caption);
-  m_pvMetaLbl->setColorRole(ColorRole::TextMuted);
-  m_pvMetaLbl->setElide(TextElide::Right);
-  m_previewDrawer->addChild(m_pvMetaLbl, 0.0);
-
-  m_pvTruncNotice = new InlineMessage();
-  m_pvTruncNotice->setTone(MessageTone::Info);
-  m_pvTruncNotice->setIcon(IconId::Info);
-  m_pvTruncNotice->setVisibleInLayout(false);
-  m_previewDrawer->addChild(m_pvTruncNotice, 0.0);
-
-  m_pvStage = new FlexItem(FlexDirection::Column);
-  m_pvStage->setBackground(ColorRole::Surface, Tokens::Radius::Lg);
-  m_pvStage->setClip(true);
-
   m_pvImgView = new ImageView();
   m_pvImgView->setFit(ImageFit::Contain);
   m_pvImgView->setVisible(false);
-  m_pvStage->addChild(m_pvImgView, 1.0);
 
-  m_pvTextScroll = new ScrollView();
-  m_pvTextScroll->setContentPadding(Tokens::Space::Md, Tokens::Space::Md);
-  m_pvTextLbl = new Label();
-  m_pvTextLbl->setFontSize(Tokens::Type::Caption);
-  m_pvTextLbl->setColorRole(ColorRole::Text);
-  m_pvTextLbl->setWrap(true);
-  m_pvTextScroll->content()->addChild(m_pvTextLbl, 0.0);
-  m_pvTextScroll->setVisible(false);
-  m_pvStage->addChild(m_pvTextScroll, 1.0);
+  m_previewDrawer =
+      ui::VStack()
+          .bg(ColorRole::SidebarBg, T::Radius::None)
+          .padding(T::Space::Lg, T::Space::Lg)
+          .spacing(T::Space::Md)
+          .children(
+              ui::HStack()
+                  .align(FlexAlign::Center)
+                  .children(
+                      ui::Text(QStringLiteral("Quick Preview"))
+                          .font(T::Type::BodySm, QFont::DemiBold)
+                          .color(ColorRole::Text)
+                          .grow(1.0),
+                      ui::Btn(IconId::X)
+                          .iconSize(13.0)
+                          .variant(ButtonVariant::Ghost)
+                          .circular(true)
+                          .controlHeight(T::ControlSize::Xs)
+                          .fixedWidth(T::ControlSize::Xs)
+                          .onClick([this]() { togglePreviewDrawer(); })),
+              ui::Text(QStringLiteral("Select a file to preview"))
+                  .font(T::Type::BodySm, QFont::DemiBold)
+                  .color(ColorRole::Text)
+                  .elide(TextElide::Right)
+                  .ref(m_pvNameLbl),
+              ui::Text()
+                  .fontSize(T::Type::Caption)
+                  .color(ColorRole::TextMuted)
+                  .elide(TextElide::Right)
+                  .ref(m_pvMetaLbl),
+              ui::InlineMessage()
+                  .tone(MessageTone::Info)
+                  .icon(IconId::Info)
+                  .visible(false)
+                  .ref(m_pvTruncNotice),
+              ui::VStack()
+                  .bg(ColorRole::Surface, T::Radius::Lg)
+                  .clip(true)
+                  .grow(1.0)
+                  .ref(m_pvStage)
+                  .children(
+                      ui::Child(m_pvImgView, 1.0),
+                      ui::ScrollView()
+                          .contentPadding(T::Space::Md, T::Space::Md)
+                          .visible(false)
+                          .grow(1.0)
+                          .ref(m_pvTextScroll)
+                          .children(
+                              ui::Text()
+                                  .fontSize(T::Type::Caption)
+                                  .color(ColorRole::Text)
+                                  .wrap(true)
+                                  .ref(m_pvTextLbl)),
+                      ui::VStack()
+                          .padding(T::Space::Lg, T::Space::Lg)
+                          .spacing(T::Space::Sm)
+                          .align(FlexAlign::Center)
+                          .justify(FlexJustify::Center)
+                          .grow(1.0)
+                          .ref(m_pvNoteWrap)
+                          .children(
+                              ui::Spinner(20.0)
+                                  .color(ColorRole::TextMuted)
+                                  .spinning(false)
+                                  .visible(false)
+                                  .ref(m_pvSpinner),
+                              ui::Text(QStringLiteral("Press Space or click a file to inspect it cleanly without full extraction."))
+                                  .fontSize(T::Type::Caption)
+                                  .color(ColorRole::TextMuted)
+                                  .align(TextAlign::Center)
+                                  .wrap(true)
+                                  .ref(m_pvNoteLbl))),
+              ui::Btn(QStringLiteral("Extract Selected File"))
+                  .icon(IconId::Download)
+                  .iconSize(14.0)
+                  .font(T::Type::Label, QFont::Medium)
+                  .variant(ButtonVariant::Subtle)
+                  .radius(T::Radius::Md)
+                  .controlHeight(T::ControlSize::Md)
+                  .enabled(false)
+                  .onClick([this]() { extractSelectedEntry(); })
+                  .ref(m_pvExtractBtn))
+          .get();
 
-  m_pvNoteWrap = new FlexItem(FlexDirection::Column);
-  m_pvNoteWrap->setPadding(Tokens::Space::Lg, Tokens::Space::Lg);
-  m_pvNoteWrap->setSpacing(Tokens::Space::Sm);
-  m_pvNoteWrap->setAlign(FlexAlign::Center);
-  m_pvNoteWrap->setJustify(FlexJustify::Center);
-
-  m_pvSpinner = new Spinner();
-  m_pvSpinner->setSize(20.0);
-  m_pvSpinner->setColorRole(ColorRole::TextMuted);
-  m_pvSpinner->setSpinning(false);
-  m_pvSpinner->setVisible(false);
-  m_pvNoteWrap->addChild(m_pvSpinner, 0.0);
-
-  m_pvNoteLbl = new Label();
-  m_pvNoteLbl->setText(QStringLiteral("Press Space or click a file to inspect it cleanly without full extraction."));
-  m_pvNoteLbl->setFontSize(Tokens::Type::Caption);
-  m_pvNoteLbl->setColorRole(ColorRole::TextMuted);
-  m_pvNoteLbl->setTextAlign(TextAlign::Center);
-  m_pvNoteLbl->setWrap(true);
-  m_pvNoteWrap->addChild(m_pvNoteLbl, 0.0);
-  m_pvStage->addChild(m_pvNoteWrap, 1.0);
-
-  m_previewDrawer->addChild(m_pvStage, 1.0);
-
-  m_pvExtractBtn = new Button();
-  m_pvExtractBtn->setText(QStringLiteral("Extract Selected File"));
-  m_pvExtractBtn->setIcon(IconId::Download);
-  m_pvExtractBtn->setIconSize(14.0);
-  m_pvExtractBtn->setFontSize(Tokens::Type::Label);
-  m_pvExtractBtn->setVariant(ButtonVariant::Subtle);
-  m_pvExtractBtn->setRadius(Tokens::Radius::Md);
-  m_pvExtractBtn->setControlHeight(Tokens::ControlSize::Md);
-  m_pvExtractBtn->setEnabled(false);
-  m_pvExtractBtn->setOnClick([this]() { extractSelectedEntry(); });
-  m_previewDrawer->addChild(m_pvExtractBtn, 0.0);
+  m_splitView->setSidebar(m_previewDrawer, kPreviewDrawerWidth);
+  m_splitView->setShowSidebar(false);
 }
 
 void ArchiveApp::showErrorDialog(const QString& heading, const QString& body) {
@@ -204,7 +202,7 @@ void ArchiveApp::showConflictDialog(const ConflictInfo& conflict, ArchiveSession
   }
 
   // Sentinel child guarantees scrim/Escape dismissal resolves cleanly as Cancel.
-  auto* sentinel = new Spacer();
+  QQuickItem* sentinel = ui::Spacer(0.0).get();
   QObject::connect(sentinel, &QObject::destroyed, this, [resolveOnce]() mutable {
     resolveOnce(ConflictChoice::Cancel);
   });
@@ -523,7 +521,7 @@ void ArchiveApp::promptCreateArchive() {
   }
   draft->outputDir = m_hasArchive
       ? m_summary.archivePath.parent_path()
-      : std::filesystem::path((QDir::homePath() + QStringLiteral("/Downloads")).toStdString());
+      : std::filesystem::path(QString(QDir::homePath() + QStringLiteral("/Downloads")).toStdString());
   showCreateArchiveSheet(std::move(draft));
 }
 
@@ -548,14 +546,7 @@ void ArchiveApp::showCreateArchiveSheet(std::shared_ptr<CreateArchiveDraft> draf
 
   syncDefaultName();
 
-  auto* wrap = new FlexItem(FlexDirection::Column);
-  wrap->setSpacing(Tokens::Space::Md);
-
   // 1. Sources (Files + Folders)
-  auto* srcHeader = new FlexItem(FlexDirection::Row);
-  srcHeader->setSpacing(Tokens::Space::Sm);
-  srcHeader->setAlign(FlexAlign::Center);
-
   std::size_t fileCount = 0;
   std::size_t dirCount = 0;
   std::error_code ec;
@@ -564,16 +555,9 @@ void ArchiveApp::showCreateArchiveSheet(std::shared_ptr<CreateArchiveDraft> draf
     else ++fileCount;
   }
 
-  auto* srcLbl = new Label();
-  if (draft->sources.empty()) {
-    srcLbl->setText(QStringLiteral("No files or folders selected"));
-  } else {
-    srcLbl->setText(QStringLiteral("%1 files · %2 folders selected").arg(fileCount).arg(dirCount));
-  }
-  srcLbl->setFontSize(Tokens::Type::BodySm);
-  srcLbl->setFontWeight(QFont::Medium);
-  srcLbl->setColorRole(ColorRole::Text);
-  srcHeader->addChild(srcLbl, 1.0);
+  const QString srcSummary = draft->sources.empty()
+      ? QStringLiteral("No files or folders selected")
+      : QStringLiteral("%1 files · %2 folders selected").arg(fileCount).arg(dirCount);
 
   auto addPathsToDraft = [draft](const QStringList& paths) {
     std::error_code e;
@@ -589,97 +573,50 @@ void ArchiveApp::showCreateArchiveSheet(std::shared_ptr<CreateArchiveDraft> draf
     }
   };
 
-  auto* addFilesBtn = new Button();
-  addFilesBtn->setText(QStringLiteral("Add Files…"));
-  addFilesBtn->setIcon(IconId::FileText);
-  addFilesBtn->setIconSize(14.0);
-  addFilesBtn->setFontSize(Tokens::Type::Label);
-  addFilesBtn->setVariant(ButtonVariant::Subtle);
-  addFilesBtn->setRadius(Tokens::Radius::Md);
-  addFilesBtn->setControlHeight(Tokens::ControlSize::Sm);
-  addFilesBtn->setOnClick([self = QPointer<ArchiveApp>(this), draft, addPathsToDraft]() {
-    if (!self) return;
+  auto openSourceChooser = [self = QPointer<ArchiveApp>(this), draft, addPathsToDraft](
+                               FileChooserMode mode, const QString& title, const QString& accept) {
+    auto* raw = self.data();
+    if (!raw) return;
     FileChooserSpec spec;
-    spec.mode = FileChooserMode::OpenFiles;
-    spec.title = QStringLiteral("Add Files to Archive");
-    spec.acceptLabel = QStringLiteral("Add Files");
+    spec.mode = mode;
+    spec.title = title;
+    spec.acceptLabel = accept;
     spec.currentFolder = QString::fromStdString(draft->outputDir.string());
     spec.onAccept = [self, draft, addPathsToDraft](const QStringList& paths) {
-      if (!self) return;
+      auto* r = self.data();
+      if (!r) return;
       addPathsToDraft(paths);
-      self->showCreateArchiveSheet(draft);
+      r->showCreateArchiveSheet(draft);
     };
     spec.onCancel = [self, draft]() {
-      if (self) self->showCreateArchiveSheet(draft);
+      if (auto* r = self.data()) r->showCreateArchiveSheet(draft);
     };
-    showFileChooser(self->m_win, spec);
-  });
-  srcHeader->addChild(addFilesBtn, 0.0);
-
-  auto* addFolderBtn = new Button();
-  addFolderBtn->setText(QStringLiteral("Add Folder…"));
-  addFolderBtn->setIcon(IconId::FolderPlus);
-  addFolderBtn->setIconSize(14.0);
-  addFolderBtn->setFontSize(Tokens::Type::Label);
-  addFolderBtn->setVariant(ButtonVariant::Subtle);
-  addFolderBtn->setRadius(Tokens::Radius::Md);
-  addFolderBtn->setControlHeight(Tokens::ControlSize::Sm);
-  addFolderBtn->setOnClick([self = QPointer<ArchiveApp>(this), draft, addPathsToDraft]() {
-    if (!self) return;
-    FileChooserSpec spec;
-    spec.mode = FileChooserMode::OpenFolder;
-    spec.title = QStringLiteral("Add Folder to Archive");
-    spec.acceptLabel = QStringLiteral("Add Folder");
-    spec.currentFolder = QString::fromStdString(draft->outputDir.string());
-    spec.onAccept = [self, draft, addPathsToDraft](const QStringList& paths) {
-      if (!self) return;
-      addPathsToDraft(paths);
-      self->showCreateArchiveSheet(draft);
-    };
-    spec.onCancel = [self, draft]() {
-      if (self) self->showCreateArchiveSheet(draft);
-    };
-    showFileChooser(self->m_win, spec);
-  });
-  srcHeader->addChild(addFolderBtn, 0.0);
-
-  wrap->addChild(srcHeader, 0.0);
-
-  if (!draft->sources.empty()) {
-    auto* chipBox = new WrapBox();
-    chipBox->setSpacing(Tokens::Space::Xs, Tokens::Space::Xs);
-    for (std::size_t i = 0; i < draft->sources.size(); ++i) {
-      const auto& sp = draft->sources[i];
-      auto* chip = new Chip();
-      chip->setIcon(std::filesystem::is_directory(sp, ec) ? IconId::Folder : IconId::FileText);
-      chip->setText(QString::fromStdString(sp.filename().string()));
-      chip->setClosable(true);
-      chip->setOnClosed([self = QPointer<ArchiveApp>(this), draft, sp]() {
-        if (!self) return;
-        std::erase(draft->sources, sp);
-        self->showCreateArchiveSheet(draft);
-      });
-      chipBox->addChild(chip);
-    }
-    wrap->addChild(chipBox, 0.0);
-  }
+    showFileChooser(raw->m_win, spec);
+  };
 
   // 2. Archive Options PreferencesGroup
-  auto* optsGroup = new PreferencesGroup();
-  optsGroup->setTitle(QStringLiteral("Archive Options"));
+  lerp::kit::EntryRow* nameRow = nullptr;
+  lerp::kit::EntryRow* pwRow = nullptr;
 
-  auto* nameRow = new lerp::kit::EntryRow();
-  nameRow->setTitle(QStringLiteral("Archive Name"));
-  nameRow->setPlaceholder(QStringLiteral("archive.tar.zst"));
-  nameRow->setText(draft->archiveName);
+  auto* nameRowItem =
+      ui::EntryRow(QStringLiteral("Archive Name"))
+          .placeholder(QStringLiteral("archive.tar.zst"))
+          .text(draft->archiveName)
+          .ref(nameRow)
+          .get();
+  nameRow->setOnTextChanged([draft, nameRow](const QString& txt) {
+    draft->archiveName = txt;
+    draft->customName = !txt.trimmed().isEmpty();
+    nameRow->setErrorText(QString());
+  });
 
-  auto* pwRow = new lerp::kit::EntryRow();
-  pwRow->setTitle(QStringLiteral("ZIP Password (Optional)"));
-  pwRow->setPlaceholder(QStringLiteral("Leave empty for no encryption"));
-  pwRow->setPasswordMode(true);
-  if (!draft->password.empty()) {
-    pwRow->setText(QString::fromStdString(draft->password));
-  }
+  auto* pwRowItem =
+      ui::EntryRow(QStringLiteral("ZIP Password (Optional)"))
+          .placeholder(QStringLiteral("Leave empty for no encryption"))
+          .passwordMode(true)
+          .text(draft->password.empty() ? QString() : QString::fromStdString(draft->password))
+          .ref(pwRow)
+          .get();
   pwRow->setOnTextChanged([draft, pwRow](const QString& val) {
     secureWipe(draft->password);
     draft->password = val.toStdString();
@@ -708,144 +645,184 @@ void ArchiveApp::showCreateArchiveSheet(std::shared_ptr<CreateArchiveDraft> draf
     }
   };
 
-  auto* fmtRow = new ComboRow();
-  fmtRow->setIcon(IconId::Archive);
-  fmtRow->setTitle(QStringLiteral("Format"));
-  fmtRow->setComboWidth(196.0);
   std::vector<QString> fmtLabels;
   fmtLabels.reserve(draft->formats.size());
   for (const auto& f : draft->formats) fmtLabels.push_back(formatDisplayLabel(f));
-  fmtRow->setOptions(fmtLabels);
-  fmtRow->setSelectedIndex(std::clamp(draft->formatIndex, 0, static_cast<int>(fmtLabels.size()) - 1));
-  fmtRow->setOnChanged([draft, nameRow, syncPasswordRowVis](int idx) {
-    draft->formatIndex = idx;
-    const std::string fmt = draft->formats[static_cast<std::size_t>(
-        std::clamp(idx, 0, static_cast<int>(draft->formats.size()) - 1))];
-    const QString cur = nameRow->text().trimmed();
-    if (!cur.isEmpty()) {
-      const QString stem = stripKnownArchiveSuffix(cur);
-      draft->archiveName = stem + QLatin1Char('.') + QString::fromStdString(fmt);
-      nameRow->setText(draft->archiveName);
-    }
-    syncPasswordRowVis();
-  });
-  optsGroup->addRow(fmtRow);
 
-  auto* lvlRow = new ComboRow();
-  lvlRow->setIcon(IconId::Sliders);
-  lvlRow->setTitle(QStringLiteral("Compression Level"));
-  lvlRow->setComboWidth(196.0);
-  lvlRow->setOptions({QStringLiteral("Fast"), QStringLiteral("Balanced"), QStringLiteral("Maximum")});
-  lvlRow->setSelectedIndex(std::clamp(draft->levelIndex, 0, 2));
-  lvlRow->setOnChanged([draft](int idx) { draft->levelIndex = idx; });
-  optsGroup->addRow(lvlRow);
+  auto* wrap =
+      ui::VStack()
+          .spacing(T::Space::Md)
+          .children(
+              // 1. Sources Header
+              ui::HStack()
+                  .spacing(T::Space::Sm)
+                  .align(FlexAlign::Center)
+                  .children(
+                      ui::Text(srcSummary)
+                          .font(T::Type::BodySm, QFont::Medium)
+                          .color(ColorRole::Text)
+                          .grow(1.0),
+                      ui::Btn(QStringLiteral("Add Files…"))
+                          .icon(IconId::FileText)
+                          .iconSize(14.0)
+                          .font(T::Type::Label, QFont::Medium)
+                          .variant(ButtonVariant::Subtle)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Sm)
+                          .onClick([openSourceChooser]() {
+                            openSourceChooser(FileChooserMode::OpenFiles,
+                                              QStringLiteral("Add Files to Archive"),
+                                              QStringLiteral("Add Files"));
+                          }),
+                      ui::Btn(QStringLiteral("Add Folder…"))
+                          .icon(IconId::FolderPlus)
+                          .iconSize(14.0)
+                          .font(T::Type::Label, QFont::Medium)
+                          .variant(ButtonVariant::Subtle)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Sm)
+                          .onClick([openSourceChooser]() {
+                            openSourceChooser(FileChooserMode::OpenFolder,
+                                              QStringLiteral("Add Folder to Archive"),
+                                              QStringLiteral("Add Folder"));
+                          })),
+              // Source Chips
+              ui::When(!draft->sources.empty(), [&]() {
+                auto chips = ui::WrapBox().spacing(T::Space::Xs, T::Space::Xs);
+                for (const auto& sp : draft->sources) {
+                  std::error_code dirEc;
+                  chips.child(
+                      ui::Chip(QString::fromStdString(sp.filename().string()))
+                          .icon(std::filesystem::is_directory(sp, dirEc) ? IconId::Folder : IconId::FileText)
+                          .closable(true)
+                          .onClosed([self = QPointer<ArchiveApp>(this), draft, sp]() {
+                            auto* r = self.data();
+                            if (!r) return;
+                            std::erase(draft->sources, sp);
+                            r->showCreateArchiveSheet(draft);
+                          }));
+                }
+                return chips;
+              }),
+              // 2. Archive Options PreferencesGroup
+              ui::PreferencesGroup(QStringLiteral("Archive Options"))
+                  .rows(
+                      ui::ComboRow(QStringLiteral("Format"))
+                          .icon(IconId::Archive)
+                          .comboWidth(196.0)
+                          .options(fmtLabels)
+                          .selectedIndex(std::clamp(draft->formatIndex, 0, static_cast<int>(fmtLabels.size()) - 1))
+                          .onChanged([draft, nameRow, syncPasswordRowVis](int idx) {
+                            draft->formatIndex = idx;
+                            const std::string fmt = draft->formats[static_cast<std::size_t>(
+                                std::clamp(idx, 0, static_cast<int>(draft->formats.size()) - 1))];
+                            const QString cur = nameRow->text().trimmed();
+                            if (!cur.isEmpty()) {
+                              const QString stem = stripKnownArchiveSuffix(cur);
+                              draft->archiveName = stem + QLatin1Char('.') + QString::fromStdString(fmt);
+                              nameRow->setText(draft->archiveName);
+                            }
+                            syncPasswordRowVis();
+                          }),
+                      ui::ComboRow(QStringLiteral("Compression Level"))
+                          .icon(IconId::Sliders)
+                          .comboWidth(196.0)
+                          .options({QStringLiteral("Fast"), QStringLiteral("Balanced"), QStringLiteral("Maximum")})
+                          .selectedIndex(std::clamp(draft->levelIndex, 0, 2))
+                          .onChanged([draft](int idx) { draft->levelIndex = idx; }),
+                      nameRowItem,
+                      ui::ActionRow(QStringLiteral("Save Location"))
+                          .icon(IconId::Folder)
+                          .subtitle(QString::fromStdString(draft->outputDir.string()))
+                          .suffix(
+                              ui::Btn(QStringLiteral("Choose…"))
+                                  .font(T::Type::Label, QFont::Medium)
+                                  .variant(ButtonVariant::Subtle)
+                                  .radius(T::Radius::Md)
+                                  .controlHeight(T::ControlSize::Sm)
+                                  .onClick([self = QPointer<ArchiveApp>(this), draft]() {
+                                    auto* raw = self.data();
+                                    if (!raw) return;
+                                    FileChooserSpec spec;
+                                    spec.mode = FileChooserMode::OpenFolder;
+                                    spec.title = QStringLiteral("Choose Destination Folder");
+                                    spec.acceptLabel = QStringLiteral("Select Folder");
+                                    spec.currentFolder = QString::fromStdString(draft->outputDir.string());
+                                    spec.onAccept = [self, draft](const QStringList& paths) {
+                                      auto* r = self.data();
+                                      if (!r) return;
+                                      if (!paths.isEmpty()) draft->outputDir = std::filesystem::path(paths.first().toStdString());
+                                      r->showCreateArchiveSheet(draft);
+                                    };
+                                    spec.onCancel = [self, draft]() {
+                                      if (auto* r = self.data()) r->showCreateArchiveSheet(draft);
+                                    };
+                                    showFileChooser(raw->m_win, spec);
+                                  })),
+                      pwRowItem),
+              // 3. Footer Actions
+              ui::HStack()
+                  .spacing(T::Space::Sm)
+                  .justify(FlexJustify::End)
+                  .children(
+                      ui::Btn(QStringLiteral("Cancel"))
+                          .font(T::Type::Label, QFont::Medium)
+                          .variant(ButtonVariant::Subtle)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Md)
+                          .onClick([self = QPointer<ArchiveApp>(this), draft]() {
+                            secureWipe(draft->password);
+                            if (auto* r = self.data(); r && r->m_win) r->m_win->hideOverlay();
+                          }),
+                      ui::Btn(QStringLiteral("Create Archive"))
+                          .icon(IconId::Archive)
+                          .iconSize(14.0)
+                          .font(T::Type::Label, QFont::Medium)
+                          .variant(ButtonVariant::Primary)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Md)
+                          .enabled(!draft->sources.empty())
+                          .onClick([self = QPointer<ArchiveApp>(this), draft, nameRow, pwRow]() {
+                            auto* r = self.data();
+                            if (!r || draft->sources.empty()) return;
+                            const std::string fmt = draft->formats[static_cast<std::size_t>(
+                                std::clamp(draft->formatIndex, 0, static_cast<int>(draft->formats.size()) - 1))];
+                            QString fname = nameRow->text().trimmed();
+                            if (fname.isEmpty()) {
+                              nameRow->setErrorText(QStringLiteral("Please enter an archive filename."));
+                              return;
+                            }
+                            if (fname.contains(QLatin1Char('/')) || fname == QStringLiteral(".") || fname == QStringLiteral("..")) {
+                              nameRow->setErrorText(QStringLiteral("Filename cannot contain path separators."));
+                              return;
+                            }
+                            const QString requiredSuffix = QLatin1Char('.') + QString::fromStdString(fmt);
+                            if (!fname.endsWith(requiredSuffix, Qt::CaseInsensitive)) {
+                              fname += requiredSuffix;
+                            }
 
-  nameRow->setOnTextChanged([draft, nameRow](const QString& txt) {
-    draft->archiveName = txt;
-    draft->customName = !txt.trimmed().isEmpty();
-    nameRow->setErrorText(QString());
-  });
-  optsGroup->addRow(nameRow);
+                            std::string pw = (fmt == "zip") ? draft->password : std::string{};
+                            if (!pw.empty()) {
+                              if (auto prob = ArchiveInspector::validatePassword(pw, false)) {
+                                pwRow->setErrorText(QString::fromStdString(*prob));
+                                secureWipe(pw);
+                                return;
+                              }
+                            }
 
-  auto* destRow = new ActionRow();
-  destRow->setIcon(IconId::Folder);
-  destRow->setTitle(QStringLiteral("Save Location"));
-  destRow->setSubtitle(QString::fromStdString(draft->outputDir.string()));
-  auto* chooseDestBtn = new Button();
-  chooseDestBtn->setText(QStringLiteral("Choose…"));
-  chooseDestBtn->setFontSize(Tokens::Type::Label);
-  chooseDestBtn->setVariant(ButtonVariant::Subtle);
-  chooseDestBtn->setRadius(Tokens::Radius::Md);
-  chooseDestBtn->setControlHeight(Tokens::ControlSize::Sm);
-  chooseDestBtn->setOnClick([self = QPointer<ArchiveApp>(this), draft]() {
-    if (!self) return;
-    FileChooserSpec spec;
-    spec.mode = FileChooserMode::OpenFolder;
-    spec.title = QStringLiteral("Choose Destination Folder");
-    spec.acceptLabel = QStringLiteral("Select Folder");
-    spec.currentFolder = QString::fromStdString(draft->outputDir.string());
-    spec.onAccept = [self, draft](const QStringList& paths) {
-      if (!self) return;
-      if (!paths.isEmpty()) draft->outputDir = std::filesystem::path(paths.first().toStdString());
-      self->showCreateArchiveSheet(draft);
-    };
-    spec.onCancel = [self, draft]() {
-      if (self) self->showCreateArchiveSheet(draft);
-    };
-    showFileChooser(self->m_win, spec);
-  });
-  destRow->addSuffix(chooseDestBtn);
-  optsGroup->addRow(destRow);
+                            const CompressionLevel level = (draft->levelIndex == 0) ? CompressionLevel::Fast
+                                                         : (draft->levelIndex == 2) ? CompressionLevel::Maximum
+                                                                                    : CompressionLevel::Balanced;
+                            const std::filesystem::path outPath = draft->outputDir / fname.toStdString();
+                            const auto sources = draft->sources;
+                            secureWipe(draft->password);
 
-  optsGroup->addRow(pwRow);
+                            if (r->m_win) r->m_win->hideOverlay();
+                            r->startCreateArchive(outPath, sources, fmt, level, std::move(pw));
+                          })))
+          .get();
+
   syncPasswordRowVis();
-  wrap->addChild(optsGroup, 0.0);
-
-  // 3. Footer Actions
-  auto* btnRow = new FlexItem(FlexDirection::Row);
-  btnRow->setSpacing(Tokens::Space::Sm);
-  btnRow->setJustify(FlexJustify::End);
-
-  auto* cancelBtn = new Button();
-  cancelBtn->setText(QStringLiteral("Cancel"));
-  cancelBtn->setFontSize(Tokens::Type::Label);
-  cancelBtn->setVariant(ButtonVariant::Subtle);
-  cancelBtn->setRadius(Tokens::Radius::Md);
-  cancelBtn->setControlHeight(Tokens::ControlSize::Md);
-  cancelBtn->setOnClick([self = QPointer<ArchiveApp>(this), draft]() {
-    secureWipe(draft->password);
-    if (self && self->m_win) self->m_win->hideOverlay();
-  });
-  btnRow->addChild(cancelBtn, 0.0);
-
-  auto* createBtn = new Button();
-  createBtn->setText(QStringLiteral("Create Archive"));
-  createBtn->setIcon(IconId::Archive);
-  createBtn->setIconSize(14.0);
-  createBtn->setFontSize(Tokens::Type::Label);
-  createBtn->setVariant(ButtonVariant::Primary);
-  createBtn->setRadius(Tokens::Radius::Md);
-  createBtn->setControlHeight(Tokens::ControlSize::Md);
-  createBtn->setEnabled(!draft->sources.empty());
-  createBtn->setOnClick([self = QPointer<ArchiveApp>(this), draft, nameRow, pwRow]() {
-    if (!self || draft->sources.empty()) return;
-    const std::string fmt = draft->formats[static_cast<std::size_t>(
-        std::clamp(draft->formatIndex, 0, static_cast<int>(draft->formats.size()) - 1))];
-    QString fname = nameRow->text().trimmed();
-    if (fname.isEmpty()) {
-      nameRow->setErrorText(QStringLiteral("Please enter an archive filename."));
-      return;
-    }
-    if (fname.contains(QLatin1Char('/')) || fname == QStringLiteral(".") || fname == QStringLiteral("..")) {
-      nameRow->setErrorText(QStringLiteral("Filename cannot contain path separators."));
-      return;
-    }
-    const QString requiredSuffix = QLatin1Char('.') + QString::fromStdString(fmt);
-    if (!fname.endsWith(requiredSuffix, Qt::CaseInsensitive)) {
-      fname += requiredSuffix;
-    }
-
-    std::string pw = (fmt == "zip") ? draft->password : std::string{};
-    if (!pw.empty()) {
-      if (auto prob = ArchiveInspector::validatePassword(pw, false)) {
-        pwRow->setErrorText(QString::fromStdString(*prob));
-        secureWipe(pw);
-        return;
-      }
-    }
-
-    const CompressionLevel level = (draft->levelIndex == 0) ? CompressionLevel::Fast
-                                 : (draft->levelIndex == 2) ? CompressionLevel::Maximum
-                                                            : CompressionLevel::Balanced;
-    const std::filesystem::path outPath = draft->outputDir / fname.toStdString();
-    const auto sources = draft->sources;
-    secureWipe(draft->password);
-
-    if (self->m_win) self->m_win->hideOverlay();
-    self->startCreateArchive(outPath, sources, fmt, level, std::move(pw));
-  });
-  btnRow->addChild(createBtn, 0.0);
-  wrap->addChild(btnRow, 0.0);
 
   BottomSheetSpec sheet;
   sheet.title = QStringLiteral("Create Archive");
@@ -877,19 +854,20 @@ void ArchiveApp::startCreateArchive(const std::filesystem::path& outPath,
       password,
       [self, outName](std::uint64_t doneBytes, std::uint64_t totalBytes,
                       std::size_t, std::size_t, const std::string& phaseLabel) {
-        if (!self) return;
+        auto* raw = self.data();
+        if (!raw) return;
         if (totalBytes > 0) {
           const double frac = std::clamp(static_cast<double>(doneBytes) / static_cast<double>(totalBytes), 0.02, 0.99);
-          self->m_progressBar->setIndeterminate(false);
-          self->m_progressBar->setFraction(frac);
+          raw->m_progressBar->setIndeterminate(false);
+          raw->m_progressBar->setFraction(frac);
           const QString msg = QStringLiteral("%1 (%2 / %3)")
                                   .arg(QString::fromStdString(phaseLabel),
                                        QString::fromStdString(ArchiveInspector::formatBytes(doneBytes)),
                                        QString::fromStdString(ArchiveInspector::formatBytes(totalBytes)));
-          self->m_busyLbl->setText(msg);
-          self->m_statusLeft->setText(msg);
+          raw->m_busyLbl->setText(msg);
+          raw->m_statusLeft->setText(msg);
         } else {
-          self->m_busyLbl->setText(QStringLiteral("Compressing %1…").arg(outName));
+          raw->m_busyLbl->setText(QStringLiteral("Compressing %1…").arg(outName));
         }
       },
       [self](const ConflictInfo& conflict, ArchiveSession::AsyncConflictResponder responder) {
@@ -1076,13 +1054,14 @@ void ArchiveApp::extractSelectedEntry() {
       m_passphrase,
       [self, name = entry.name](std::uint64_t doneBytes, std::uint64_t totalBytes,
                                 std::size_t, std::size_t, const std::string&) {
-        if (!self) return;
+        auto* raw = self.data();
+        if (!raw) return;
         if (totalBytes > 0) {
-          self->m_progressBar->setIndeterminate(false);
-          self->m_progressBar->setFraction(
+          raw->m_progressBar->setIndeterminate(false);
+          raw->m_progressBar->setFraction(
               std::clamp(static_cast<double>(doneBytes) / static_cast<double>(totalBytes), 0.02, 0.99));
         }
-        self->m_busyLbl->setText(QStringLiteral("Extracting %1…").arg(QString::fromStdString(name)));
+        raw->m_busyLbl->setText(QStringLiteral("Extracting %1…").arg(QString::fromStdString(name)));
       },
       [self](const ConflictInfo& conflict, ArchiveSession::AsyncConflictResponder responder) {
         if (!self) {
@@ -1183,106 +1162,90 @@ void ArchiveApp::runIntegrityTest() {
 void ArchiveApp::showArchiveProperties() {
   if (!m_hasArchive) return;
 
-  auto* wrap = new FlexItem(FlexDirection::Column);
-  wrap->setSpacing(Tokens::Space::Md);
-
-  auto* form = new FormLayout();
-  form->setLabelWidth(136.0);
-  form->addSection(QStringLiteral("Archive Metadata"));
-
   auto mkValLbl = [](const QString& text) {
-    auto* l = new Label();
-    l->setText(text);
-    l->setFontSize(Tokens::Type::BodySm);
-    l->setColorRole(ColorRole::Text);
-    l->setElide(TextElide::Right);
-    return l;
+    return ui::Text(text)
+        .fontSize(T::Type::BodySm)
+        .color(ColorRole::Text)
+        .elide(TextElide::Right);
   };
-
-  form->addRow(QStringLiteral("Filename"), mkValLbl(QString::fromStdString(m_summary.archivePath.filename().string())));
-  form->addRow(QStringLiteral("Location"), mkValLbl(QString::fromStdString(m_summary.archivePath.parent_path().string())));
-
-  auto* formatRow = new FlexItem(FlexDirection::Row);
-  formatRow->setSpacing(Tokens::Space::Sm);
-  formatRow->setAlign(FlexAlign::Center);
-  auto* fmtChip = new Chip();
-  fmtChip->setIcon(IconId::Archive);
-  fmtChip->setText(m_summary.formatBadge.empty() ? QStringLiteral("Archive") : QString::fromStdString(m_summary.formatBadge));
-  formatRow->addChild(fmtChip, 0.0);
-  if (m_summary.hasEncryptedEntries) {
-    auto* encChip = new Chip();
-    encChip->setIcon(IconId::Lock);
-    encChip->setText(QStringLiteral("Encrypted"));
-    formatRow->addChild(encChip, 0.0);
-  }
-  form->addRow(QStringLiteral("Format"), formatRow, 0.0);
 
   const QString comp = QString::fromStdString(ArchiveInspector::formatBytes(m_summary.archiveSizeBytes));
   const QString uncomp = m_summary.isSingleCompressedFile && m_summary.uncompressedSizeBytes == 0
       ? QStringLiteral("Unknown until extracted")
       : QString::fromStdString(ArchiveInspector::formatBytes(m_summary.uncompressedSizeBytes));
-  form->addRow(QStringLiteral("Compressed"), mkValLbl(comp));
-  form->addRow(QStringLiteral("Uncompressed"), mkValLbl(uncomp));
-  form->addRow(QStringLiteral("Contents"),
-               mkValLbl(QStringLiteral("%1 files · %2 folders").arg(m_summary.fileCount).arg(m_summary.dirCount)));
-
-  auto* ratioBar = new ProgressBar();
-  ratioBar->setShowText(true);
-  ratioBar->setColorRole(ColorRole::Success);
   const double ratio = (m_summary.uncompressedSizeBytes > 0)
       ? std::clamp(static_cast<double>(m_summary.archiveSizeBytes) / static_cast<double>(m_summary.uncompressedSizeBytes), 0.0, 1.0)
       : 1.0;
-  ratioBar->setFraction(ratio);
-  ratioBar->setText(m_summary.savingsPercent > 0
-                        ? QStringLiteral("Saved %1% (%2 of %3)").arg(m_summary.savingsPercent).arg(comp, uncomp)
-                        : QStringLiteral("Stored without reduction"));
-  form->addRow(QStringLiteral("Compression"), ratioBar, 1.0);
-  wrap->addChild(form, 0.0);
 
-  auto* secGrp = new PreferencesGroup();
-  auto* zipSlipRow = new ActionRow();
-  zipSlipRow->setIcon(IconId::Shield, ColorRole::TextMuted);
-  zipSlipRow->setTitle(QStringLiteral("Zip-Slip & Symlink Protection"));
-  zipSlipRow->setSubtitle(QStringLiteral("Path traversal and escaping links are rejected before extraction"));
-  auto* safeChip = new Chip();
-  safeChip->setIcon(IconId::CircleCheck);
-  safeChip->setText(QStringLiteral("Active"));
-  zipSlipRow->addSuffix(safeChip);
-  secGrp->addRow(zipSlipRow);
-  wrap->addChild(secGrp, 0.0);
-
-  auto* btnRow = new FlexItem(FlexDirection::Row);
-  btnRow->setSpacing(Tokens::Space::Sm);
-  btnRow->setJustify(FlexJustify::End);
-
-  auto* testBtn = new Button();
-  testBtn->setText(QStringLiteral("Verify Integrity"));
-  testBtn->setIcon(IconId::Shield);
-  testBtn->setIconSize(14.0);
-  testBtn->setFontSize(Tokens::Type::Label);
-  testBtn->setVariant(ButtonVariant::Subtle);
-  testBtn->setRadius(Tokens::Radius::Md);
-  testBtn->setControlHeight(Tokens::ControlSize::Md);
-  testBtn->setOnClick([this]() {
-    m_win->hideOverlay();
-    runIntegrityTest();
-  });
-  btnRow->addChild(testBtn, 0.0);
-
-  auto* extBtn = new Button();
-  extBtn->setText(QStringLiteral("Extract All To…"));
-  extBtn->setIcon(IconId::Download);
-  extBtn->setIconSize(14.0);
-  extBtn->setFontSize(Tokens::Type::Label);
-  extBtn->setVariant(ButtonVariant::Primary);
-  extBtn->setRadius(Tokens::Radius::Md);
-  extBtn->setControlHeight(Tokens::ControlSize::Md);
-  extBtn->setOnClick([this]() {
-    m_win->hideOverlay();
-    promptExtractTo();
-  });
-  btnRow->addChild(extBtn, 0.0);
-  wrap->addChild(btnRow, 0.0);
+  auto* wrap =
+      ui::VStack()
+          .spacing(T::Space::Md)
+          .children(
+              ui::FormLayout()
+                  .labelWidth(136.0)
+                  .section(QStringLiteral("Archive Metadata"))
+                  .row(QStringLiteral("Filename"),
+                       mkValLbl(QString::fromStdString(m_summary.archivePath.filename().string())))
+                  .row(QStringLiteral("Location"),
+                       mkValLbl(QString::fromStdString(m_summary.archivePath.parent_path().string())))
+                  .row(QStringLiteral("Format"),
+                       ui::HStack()
+                           .spacing(T::Space::Sm)
+                           .align(FlexAlign::Center)
+                           .children(
+                               ui::Chip(m_summary.formatBadge.empty()
+                                            ? QStringLiteral("Archive")
+                                            : QString::fromStdString(m_summary.formatBadge))
+                                   .icon(IconId::Archive),
+                               ui::When(m_summary.hasEncryptedEntries, []() {
+                                 return ui::Chip(QStringLiteral("Encrypted")).icon(IconId::Lock);
+                               })),
+                       0.0)
+                  .row(QStringLiteral("Compressed"), mkValLbl(comp))
+                  .row(QStringLiteral("Uncompressed"), mkValLbl(uncomp))
+                  .row(QStringLiteral("Contents"),
+                       mkValLbl(QStringLiteral("%1 files · %2 folders").arg(m_summary.fileCount).arg(m_summary.dirCount)))
+                  .row(QStringLiteral("Compression"),
+                       ui::ProgressBar(ratio)
+                           .showText(true)
+                           .color(ColorRole::Success)
+                           .text(m_summary.savingsPercent > 0
+                                     ? QStringLiteral("Saved %1% (%2 of %3)").arg(m_summary.savingsPercent).arg(comp, uncomp)
+                                     : QStringLiteral("Stored without reduction")),
+                       1.0),
+              ui::PreferencesGroup()
+                  .rows(
+                      ui::ActionRow(QStringLiteral("Zip-Slip & Symlink Protection"))
+                          .icon(IconId::Shield, ColorRole::TextMuted)
+                          .subtitle(QStringLiteral("Path traversal and escaping links are rejected before extraction"))
+                          .suffix(ui::Chip(QStringLiteral("Active")).icon(IconId::CircleCheck))),
+              ui::HStack()
+                  .spacing(T::Space::Sm)
+                  .justify(FlexJustify::End)
+                  .children(
+                      ui::Btn(QStringLiteral("Verify Integrity"))
+                          .icon(IconId::Shield)
+                          .iconSize(14.0)
+                          .font(T::Type::Label, QFont::Medium)
+                          .variant(ButtonVariant::Subtle)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Md)
+                          .onClick([this]() {
+                            m_win->hideOverlay();
+                            runIntegrityTest();
+                          }),
+                      ui::Btn(QStringLiteral("Extract All To…"))
+                          .icon(IconId::Download)
+                          .iconSize(14.0)
+                          .font(T::Type::Label, QFont::Medium)
+                          .variant(ButtonVariant::Primary)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Md)
+                          .onClick([this]() {
+                            m_win->hideOverlay();
+                            promptExtractTo();
+                          })))
+          .get();
 
   BottomSheetSpec sheet;
   sheet.title = QStringLiteral("Archive Properties");
@@ -1354,4 +1317,4 @@ void ArchiveApp::showAbout() {
   showAboutDialog(m_win, spec);
 }
 
-} // namespace lerpos::archive
+} // namespace lerp::archive
