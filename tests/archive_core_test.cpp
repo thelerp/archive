@@ -221,14 +221,15 @@ int main() {
         std::cout << "archive_core_test: Zip-Slip hard rejection verified!\n";
     }
 
-    // 4. Symlink escape rejection: relative escape & absolute symlink in archive MUST be rejected and write NOTHING!
+    // 4. Symlink escape rejection: inspecting may list the entry safely, but extracting MUST reject and write NOTHING!
     {
         const fs::path evilRelTar = tmpRoot / "symlink_rel_escape.tar";
         REQUIRE(writeRawTarWithSymlink(evilRelTar, "dir/escape_link", "../../outside.txt"));
 
         const fs::path symDest1 = tmpRoot / "sym_out_1";
         std::string err;
-        REQUIRE(!ArchiveInspector::inspect(evilRelTar, &err).has_value());
+        auto relSum = ArchiveInspector::inspect(evilRelTar, &err);
+        REQUIRE(relSum.has_value());
         REQUIRE(!ArchiveInspector::extractAll(evilRelTar, symDest1, &err));
         REQUIRE(!fs::exists(symDest1));
 
@@ -236,7 +237,8 @@ int main() {
         REQUIRE(writeRawTarWithSymlink(evilAbsTar, "abs_link", "/etc/passwd"));
 
         const fs::path symDest2 = tmpRoot / "sym_out_2";
-        REQUIRE(!ArchiveInspector::inspect(evilAbsTar, &err).has_value());
+        auto absSum = ArchiveInspector::inspect(evilAbsTar, &err);
+        REQUIRE(absSum.has_value());
         REQUIRE(!ArchiveInspector::extractAll(evilAbsTar, symDest2, &err));
         REQUIRE(!fs::exists(symDest2));
         std::cout << "archive_core_test: Symlink escape rejection verified!\n";

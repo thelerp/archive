@@ -173,6 +173,7 @@ std::string phaseLabelFor(luciole::ArchivePhase phase) {
     case luciole::ArchivePhase::Transferring:    return "Finishing…";
     case luciole::ArchivePhase::Cleaning:        return "Cleaning up…";
     case luciole::ArchivePhase::WaitingPassword: return "Waiting for password…";
+    case luciole::ArchivePhase::WaitingLinks:    return "Reviewing links…";
     }
     return {};
 }
@@ -398,6 +399,13 @@ SyncRunOutcome runServiceSync(luciole::ArchiveService& svc, SyncRunOptions opts)
                 svc.cancel();
                 return;
             }
+        }
+
+        if (svc.phase() == luciole::ArchivePhase::WaitingLinks && !cancelSent) {
+            cancelSent = true;
+            outcome.error = "Archive contains unsafe symlink pointing outside destination";
+            svc.cancel();
+            return;
         }
 
         if (svc.busy() && opts.onProgress) {
