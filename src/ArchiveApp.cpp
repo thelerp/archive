@@ -15,8 +15,9 @@
 #include <set>
 
 using namespace lerp::kit;
+namespace T = lerp::kit::Tokens;
 
-namespace lerpos::archive {
+namespace lerp::archive {
 
 void setItemVisibleInLayout(QQuickItem* item, bool vis) {
   if (!item) return;
@@ -123,63 +124,62 @@ struct ArchiveApp::EntryRow final : VirtualRow {
   static std::unique_ptr<VirtualRow> create(ArchiveApp* app, QQuickItem* parent) {
     auto r = std::make_unique<EntryRow>();
     r->app = app;
-    r->root = new FlexItem(FlexDirection::Row, parent);
-    r->root->setPadding(Tokens::Space::None, Tokens::Space::Md);
-    r->root->setSpacing(Tokens::Space::Sm);
-    r->root->setAlign(FlexAlign::Center);
-    r->root->setRadius(Tokens::Radius::Md);
-    r->root->setOnClick([row = r.get()]() {
-      if (row->boundIndex < 0) return;
-      row->app->selectRow(row->boundIndex);
-    });
-    r->root->setOnDoubleClick([row = r.get()]() {
-      if (row->boundIndex < 0) return;
-      row->app->activateEntry(row->boundIndex);
-    });
-    r->root->setOnContextMenu([row = r.get()](QPointF pos) {
-      if (row->boundIndex < 0) return;
-      row->app->selectRow(row->boundIndex);
-      row->app->openEntryMenu(row->boundIndex, pos);
-    });
-
-    r->ic = new Icon();
-    r->ic->setSize(16.0);
-    r->root->addChild(r->ic, 0.0);
-
-    r->nameLbl = new Label();
-    r->nameLbl->setFontSize(Tokens::Type::BodySm);
-    r->nameLbl->setColorRole(ColorRole::Text);
-    r->nameLbl->setElide(TextElide::Right);
-    r->root->addChild(r->nameLbl, 1.0);
-
-    r->lockIc = new Icon();
-    r->lockIc->setIcon(IconId::Lock);
-    r->lockIc->setSize(12.0);
-    r->lockIc->setColorRole(ColorRole::Warning);
-    r->lockIc->setVisibleInLayout(false);
-    r->root->addChild(r->lockIc, 0.0);
-
-    r->typeLbl = new Label();
-    r->typeLbl->setFontSize(Tokens::Type::Caption);
-    r->typeLbl->setColorRole(ColorRole::TextMuted);
-    r->typeLbl->setTextAlign(TextAlign::End);
-    r->typeLbl->setFixedWidth(kColTypeWidth);
-    r->root->addChild(r->typeLbl, 0.0);
-
-    r->sizeLbl = new Label();
-    r->sizeLbl->setFontSize(Tokens::Type::Label);
-    r->sizeLbl->setColorRole(ColorRole::TextMuted);
-    r->sizeLbl->setTextAlign(TextAlign::End);
-    r->sizeLbl->setFixedWidth(kColSizeWidth);
-    r->root->addChild(r->sizeLbl, 0.0);
-
-    r->modeLbl = new Label();
-    r->modeLbl->setFontSize(Tokens::Type::Caption);
-    r->modeLbl->setColorRole(ColorRole::TextMuted);
-    r->modeLbl->setTextAlign(TextAlign::End);
-    r->modeLbl->setFixedWidth(kColModeWidth);
-    r->root->addChild(r->modeLbl, 0.0);
-
+    EntryRow* raw = r.get();
+    r->root =
+        ui::HStack()
+            .padding(T::Space::None, T::Space::Md)
+            .spacing(T::Space::Sm)
+            .align(FlexAlign::Center)
+            .radius(T::Radius::Md)
+            .also([raw](FlexItem* root) {
+              root->setOnClick([raw]() {
+                if (raw->boundIndex < 0) return;
+                raw->app->selectRow(raw->boundIndex);
+              });
+              root->setOnDoubleClick([raw]() {
+                if (raw->boundIndex < 0) return;
+                raw->app->activateEntry(raw->boundIndex);
+              });
+              root->setOnContextMenu([raw](QPointF pos) {
+                if (raw->boundIndex < 0) return;
+                raw->app->selectRow(raw->boundIndex);
+                raw->app->openEntryMenu(raw->boundIndex, pos);
+              });
+            })
+            .children(
+                ui::Icon()
+                    .iconSize(16.0)
+                    .ref(r->ic),
+                ui::Text()
+                    .fontSize(T::Type::BodySm)
+                    .color(ColorRole::Text)
+                    .elide(TextElide::Right)
+                    .grow(1.0)
+                    .ref(r->nameLbl),
+                ui::Icon(IconId::Lock)
+                    .iconSize(12.0)
+                    .color(ColorRole::Warning)
+                    .visible(false)
+                    .ref(r->lockIc),
+                ui::Text()
+                    .fontSize(T::Type::Caption)
+                    .color(ColorRole::TextMuted)
+                    .align(TextAlign::End)
+                    .fixedWidth(kColTypeWidth)
+                    .ref(r->typeLbl),
+                ui::Text()
+                    .fontSize(T::Type::Label)
+                    .color(ColorRole::TextMuted)
+                    .align(TextAlign::End)
+                    .fixedWidth(kColSizeWidth)
+                    .ref(r->sizeLbl),
+                ui::Text()
+                    .fontSize(T::Type::Caption)
+                    .color(ColorRole::TextMuted)
+                    .align(TextAlign::End)
+                    .fixedWidth(kColModeWidth)
+                    .ref(r->modeLbl))
+            .mount(parent);
     return r;
   }
 
@@ -234,13 +234,14 @@ ArchiveApp::ArchiveApp(int argc, char* argv[], bool pluginMode)
           {QStringLiteral("cancel_close"), QStringLiteral("Cancel & Close"), RowTone::Destructive, false},
       };
       spec.onResponse = [self = QPointer<ArchiveApp>(this)](const QString& resp) {
-        if (!self || resp != QStringLiteral("cancel_close")) return;
-        self->m_forceClose = true;
-        self->cancelActiveJob();
-        self->m_session.shutdown();
-        self->m_previewSession.shutdown();
-        self->clearSessionPassphrase();
-        if (self->m_win) self->m_win->close();
+        auto* raw = self.data();
+        if (!raw || resp != QStringLiteral("cancel_close")) return;
+        raw->m_forceClose = true;
+        raw->cancelActiveJob();
+        raw->m_session.shutdown();
+        raw->m_previewSession.shutdown();
+        raw->clearSessionPassphrase();
+        if (raw->m_win) raw->m_win->close();
       };
       showAlertDialog(m_win, spec);
       return false;
@@ -316,231 +317,227 @@ void ArchiveApp::cancelActiveJob() {
 }
 
 void ArchiveApp::buildUi() {
-  auto* rootCol = new FlexItem(FlexDirection::Column);
-  rootCol->setBackground(ColorRole::WindowBg, Tokens::Radius::None);
-  rootCol->setOnDrop([this](const QList<QUrl>& urls, Qt::DropAction) {
-    for (const QUrl& u : urls) {
-      if (!u.isLocalFile()) continue;
-      const QString p = u.toLocalFile();
-      if (QFileInfo::exists(p) && !QFileInfo(p).isDir()) {
-        openArchiveAsync(std::filesystem::path(p.toStdString()));
-        break;
-      }
-    }
-  });
-  m_win->contentRoot()->addChild(rootCol, 1.0);
+  auto headerIconBtn = [](IconId icon, std::function<void()> onClick, qreal size, qreal iconPx,
+                          ButtonVariant variant = ButtonVariant::Ghost, bool circular = true) {
+    auto b = ui::Btn(icon)
+                 .iconSize(iconPx)
+                 .variant(variant)
+                 .controlHeight(size)
+                 .fixedWidth(size)
+                 .onClick(std::move(onClick));
+    if (circular) b.circular(true);
+    else b.radius(T::Radius::Md);
+    return b;
+  };
 
-  // Native HeaderBar with WindowTitle, Format Chip, SearchField, Extract & Overflow Menu
-  auto* headerBar = new HeaderBar();
-  headerBar->setHeightPx(Tokens::ControlSize::Header);
-  headerBar->attachToWindow(m_win, /*showWindowControls=*/true);
-
-  headerBar->left()->addChild(makeIconButton(IconId::Folder, [this]() { promptOpenArchive(); },
-                                             Tokens::ControlSize::Sm, 15.0, ButtonVariant::Ghost, true), 0.0);
-  headerBar->left()->addChild(makeIconButton(IconId::Plus, [this]() { promptCreateArchive(); },
-                                             Tokens::ControlSize::Sm, 15.0, ButtonVariant::Ghost, true), 0.0);
-
-  m_winTitle = new WindowTitle();
-  m_winTitle->setAlign(FlexAlign::Start);
-  m_winTitle->setTitle(QStringLiteral("Archive"));
-  m_winTitle->setSubtitle(QStringLiteral("Archive Manager"));
-  headerBar->left()->addChild(m_winTitle, 0.0);
-
-  m_formatChip = new Chip();
-  m_formatChip->setIcon(IconId::Archive);
-  m_formatChip->setVisibleInLayout(false);
-  m_formatChip->setOnClicked([this]() { showArchiveProperties(); });
-  headerBar->left()->addChild(m_formatChip, 0.0);
-
-  m_searchField = new SearchField();
-  m_searchField->setPlaceholder(QStringLiteral("Filter entries…"));
-  m_searchField->setFixedWidth(152.0);
-  m_searchField->setOnTextChanged([this](const QString& q) {
-    m_query = q.trimmed().toLower();
-    rebuildVisible();
-    syncEmptyState();
-  });
-  headerBar->right()->addChild(m_searchField, 0.0);
-
-  m_previewBtn = makeIconButton(IconId::Eye, [this]() { togglePreviewDrawer(); },
-                                Tokens::ControlSize::Sm, 15.0, ButtonVariant::Ghost, true);
-  headerBar->right()->addChild(m_previewBtn, 0.0);
-
-  m_extractSplit = new SplitButton();
-  m_extractSplit->setText(QStringLiteral("Extract"));
-  m_extractSplit->setIcon(IconId::Download);
-  m_extractSplit->setVariant(ButtonVariant::Primary);
-  m_extractSplit->setControlHeight(Tokens::ControlSize::Md);
-  m_extractSplit->setOnClick([this]() { extractAllHere(); });
-  refreshExtractMenu();
-  headerBar->right()->addChild(m_extractSplit, 0.0);
-
-  m_moreBtn = makeIconButton(IconId::MoreVertical, [this]() { openMoreMenu(); },
-                             Tokens::ControlSize::Sm, 15.0, ButtonVariant::Ghost, true);
-  headerBar->right()->addChild(m_moreBtn, 0.0);
-
-  rootCol->addChild(headerBar, 0.0);
-
-  // Contextual Banner (Encrypted Archive / Read-Only Format Notice)
-  auto* bannerWrap = new FlexItem(FlexDirection::Column);
-  bannerWrap->setPadding(Tokens::Space::None, Tokens::Space::Md);
-  m_noticeBanner = new Banner();
-  m_noticeBanner->setDismissible(true);
-  m_noticeBanner->setRevealed(false);
-  m_noticeBanner->setOnDismissed([self = QPointer<ArchiveApp>(this)]() {
-    if (!self) return;
-    self->m_bannerDismissed = true;
-  });
-  bannerWrap->addChild(m_noticeBanner, 0.0);
-  rootCol->addChild(bannerWrap, 0.0);
-
-  // Responsive Split Workspace: Browser Pane + Collapsible Right Quick Preview Drawer
-  m_splitView = new OverlaySplitView();
-  m_splitView->setSidebarOnRight(true);
-  m_splitView->setCollapseBreakpoint(860.0);
-  m_splitView->setOnCollapsedChanged([self = QPointer<ArchiveApp>(this)](bool) {
-    if (!self || !self->m_splitView) return;
-    self->m_previewOpen = self->m_splitView->isSidebarShown();
-    if (self->m_previewBtn) self->m_previewBtn->setActive(self->m_previewOpen);
-    if (self->m_previewOpen && self->m_selectedRow >= 0) {
-      self->requestPreviewForRow(self->m_selectedRow);
-    }
-  });
-  rootCol->addChild(m_splitView, 1.0);
-
-  auto* browserPane = new FlexItem(FlexDirection::Column);
-  browserPane->setBackground(ColorRole::WindowBg, Tokens::Radius::None);
-  m_splitView->setContent(browserPane);
-
-  // Navigation Bar: Up Button + Native BreadcrumbBar + Entry Count + View Segmented
-  m_navRow = new FlexItem(FlexDirection::Row);
-  m_navRow->setPadding(Tokens::Space::Sm, Tokens::Space::Md);
-  m_navRow->setSpacing(Tokens::Space::Sm);
-  m_navRow->setAlign(FlexAlign::Center);
-  m_navRow->setFixedHeight(Tokens::ControlSize::HeaderSlim);
-
-  m_upBtn = makeIconButton(IconId::ArrowUp, [this]() { navigateUp(); },
-                           Tokens::ControlSize::Sm, 14.0, ButtonVariant::Subtle);
-  m_navRow->addChild(m_upBtn, 0.0);
-
-  m_breadcrumbBar = new BreadcrumbBar();
-  m_breadcrumbBar->setOnCrumbClicked([this](int, const QString& id) {
-    m_currentDir = id.toStdString();
-    m_selectedRow = -1;
-    rebuildVisible();
-    syncUi();
-  });
-  m_navRow->addChild(m_breadcrumbBar, 1.0);
-
-  m_countLbl = new Label();
-  m_countLbl->setFontSize(Tokens::Type::Caption);
-  m_countLbl->setColorRole(ColorRole::TextMuted);
-  m_navRow->addChild(m_countLbl, 0.0);
+  auto hdrLabel = [](const QString& t, TextAlign a, qreal w, qreal grow) {
+    auto l = ui::Text(t)
+                 .font(T::Type::Caption, QFont::Medium)
+                 .color(ColorRole::TextMuted)
+                 .align(a)
+                 .grow(grow);
+    if (w > 0.0) l.fixedWidth(w);
+    return l;
+  };
 
   m_viewSeg = new Segmented();
   m_viewSeg->setOptions({QStringLiteral("Folders"), QStringLiteral("Flat")});
-  m_viewSeg->setControlHeight(Tokens::ControlSize::Sm);
+  m_viewSeg->setControlHeight(T::ControlSize::Sm);
   m_viewSeg->setOnChanged([this](int idx) {
     m_flatView = (idx == 1);
     rebuildVisible();
     syncUi();
   });
-  m_navRow->addChild(m_viewSeg, 0.0);
 
-  browserPane->addChild(m_navRow, 0.0);
-
-  // Busy Progress Row (Spinner + ProgressBar + Live Label + Real Cancel Button)
-  m_busyRow = new FlexItem(FlexDirection::Row);
-  m_busyRow->setBackground(ColorRole::SurfaceLow, Tokens::Radius::None);
-  m_busyRow->setPadding(Tokens::Space::Sm, Tokens::Space::Lg);
-  m_busyRow->setSpacing(Tokens::Space::Md);
-  m_busyRow->setAlign(FlexAlign::Center);
-
-  m_busySpinner = new Spinner();
-  m_busySpinner->setSize(16.0);
-  m_busySpinner->setColorRole(ColorRole::TextMuted);
-  m_busySpinner->setSpinning(false);
-  m_busyRow->addChild(m_busySpinner, 0.0);
-
-  m_progressBar = new ProgressBar();
-  m_progressBar->setColorRole(ColorRole::Accent);
-  m_busyRow->addChild(m_progressBar, 1.0);
-
-  m_busyLbl = new Label();
-  m_busyLbl->setFontSize(Tokens::Type::Caption);
-  m_busyLbl->setColorRole(ColorRole::TextMuted);
-  m_busyLbl->setElide(TextElide::Right);
-  m_busyRow->addChild(m_busyLbl, 0.0);
-
-  m_cancelBtn = new Button();
-  m_cancelBtn->setText(QStringLiteral("Cancel"));
-  m_cancelBtn->setIcon(IconId::X);
-  m_cancelBtn->setIconSize(13.0);
-  m_cancelBtn->setFontSize(Tokens::Type::Caption);
-  m_cancelBtn->setVariant(ButtonVariant::Subtle);
-  m_cancelBtn->setRadius(Tokens::Radius::Md);
-  m_cancelBtn->setControlHeight(Tokens::ControlSize::Xs);
-  m_cancelBtn->setOnClick([this]() { cancelActiveJob(); });
-  m_busyRow->addChild(m_cancelBtn, 0.0);
-
-  m_busyRow->setVisibleInLayout(false);
-  browserPane->addChild(m_busyRow, 0.0);
-
-  // Column Header
-  m_colHdr = new FlexItem(FlexDirection::Row);
-  m_colHdr->setBackground(ColorRole::SurfaceLow, Tokens::Radius::None);
-  m_colHdr->setPadding(Tokens::Space::Sm, Tokens::Space::Md);
-  m_colHdr->setSpacing(Tokens::Space::Sm);
-  auto addHdr = [this](const QString& t, TextAlign a, qreal w, qreal grow) {
-    auto* l = new Label();
-    l->setText(t);
-    l->setFontSize(Tokens::Type::Caption);
-    l->setFontWeight(QFont::Medium);
-    l->setColorRole(ColorRole::TextMuted);
-    l->setTextAlign(a);
-    if (w > 0.0) l->setFixedWidth(w);
-    m_colHdr->addChild(l, grow);
-  };
-  addHdr(QStringLiteral("Name"), TextAlign::Start, 0.0, 1.0);
-  addHdr(QStringLiteral("Type"), TextAlign::End, kColTypeWidth, 0.0);
-  addHdr(QStringLiteral("Size"), TextAlign::End, kColSizeWidth, 0.0);
-  addHdr(QStringLiteral("Permissions"), TextAlign::End, kColModeWidth, 0.0);
-  browserPane->addChild(m_colHdr, 0.0);
-
-  // Recycled Entry List
   m_list = new VirtualList();
-  m_list->setRowHeight(Tokens::ControlSize::RowDefault);
-  m_list->setSpacing(Tokens::Space::None);
+  m_list->setRowHeight(T::ControlSize::RowDefault);
+  m_list->setSpacing(T::Space::None);
   m_list->setRowFactory([this](QQuickItem* p) { return EntryRow::create(this, p); });
-  browserPane->addChild(m_list, 1.0);
 
-  // Native StatusPage (No Archive Open / Empty Folder / Empty Search)
-  m_statusPage = new StatusPage();
-  m_statusPage->setIcon(IconId::Archive, ColorRole::TextMuted);
-  m_statusPage->setTitle(QStringLiteral("No Archive Open"));
-  m_statusPage->setDescription(QStringLiteral("Open an existing archive or create a new package to browse, preview, and extract files."));
-  m_statusPage->setPrimaryAction(QStringLiteral("Open Archive…"), [this]() { promptOpenArchive(); });
-  m_statusPage->setSecondaryAction(QStringLiteral("Create Archive…"), [this]() { promptCreateArchive(); });
-  browserPane->addChild(m_statusPage, 1.0);
+  auto* headerBar =
+      ui::HeaderBar()
+          .heightPx(T::ControlSize::Header)
+          .attachTo(m_win, /*showControls=*/true)
+          .left(
+              headerIconBtn(IconId::Folder, [this]() { promptOpenArchive(); }, T::ControlSize::Sm, 15.0),
+              headerIconBtn(IconId::Plus, [this]() { promptCreateArchive(); }, T::ControlSize::Sm, 15.0),
+              ui::WindowTitle(QStringLiteral("Archive"), QStringLiteral("Archive Manager"))
+                  .align(FlexAlign::Start)
+                  .ref(m_winTitle),
+              ui::Chip()
+                  .icon(IconId::Archive)
+                  .visible(false)
+                  .onClicked([this]() { showArchiveProperties(); })
+                  .ref(m_formatChip))
+          .right(
+              ui::SearchField(QStringLiteral("Filter entries…"))
+                  .also([](SearchField* sf) { sf->setFixedWidth(152.0); })
+                  .onTextChanged([this](const QString& q) {
+                    m_query = q.trimmed().toLower();
+                    rebuildVisible();
+                    syncEmptyState();
+                  })
+                  .ref(m_searchField),
+              headerIconBtn(IconId::Eye, [this]() { togglePreviewDrawer(); }, T::ControlSize::Sm, 15.0)
+                  .ref(m_previewBtn),
+              ui::SplitButton(QStringLiteral("Extract"))
+                  .icon(IconId::Download)
+                  .variant(ButtonVariant::Primary)
+                  .controlHeight(T::ControlSize::Md)
+                  .onClick([this]() { extractAllHere(); })
+                  .ref(m_extractSplit),
+              headerIconBtn(IconId::MoreVertical, [this]() { openMoreMenu(); }, T::ControlSize::Sm, 15.0)
+                  .ref(m_moreBtn))
+          .get();
+  refreshExtractMenu();
 
-  // Bottom Status Footer
-  auto* footer = new FlexItem(FlexDirection::Row);
-  footer->setBackground(ColorRole::SurfaceLow, Tokens::Radius::None);
-  footer->setPadding(Tokens::Space::None, Tokens::Space::Lg);
-  footer->setAlign(FlexAlign::Center);
-  footer->setFixedHeight(Tokens::ControlSize::Footer);
+  auto* browserPane =
+      ui::VStack()
+          .bg(ColorRole::WindowBg, T::Radius::None)
+          .children(
+              // Navigation Bar: Up Button + Native BreadcrumbBar + Entry Count + View Segmented
+              ui::HStack()
+                  .padding(T::Space::Sm, T::Space::Md)
+                  .spacing(T::Space::Sm)
+                  .align(FlexAlign::Center)
+                  .fixedHeight(T::ControlSize::HeaderSlim)
+                  .ref(m_navRow)
+                  .children(
+                      headerIconBtn(IconId::ArrowUp, [this]() { navigateUp(); },
+                                    T::ControlSize::Sm, 14.0, ButtonVariant::Subtle, false)
+                          .ref(m_upBtn),
+                      ui::BreadcrumbBar()
+                          .onCrumbClicked([this](int, const QString& id) {
+                            m_currentDir = id.toStdString();
+                            m_selectedRow = -1;
+                            rebuildVisible();
+                            syncUi();
+                          })
+                          .grow(1.0)
+                          .ref(m_breadcrumbBar),
+                      ui::Text()
+                          .fontSize(T::Type::Caption)
+                          .color(ColorRole::TextMuted)
+                          .ref(m_countLbl),
+                      ui::Child(m_viewSeg, 0.0)),
+              // Busy Progress Row (Spinner + ProgressBar + Live Label + Real Cancel Button)
+              ui::HStack()
+                  .bg(ColorRole::SurfaceLow, T::Radius::None)
+                  .padding(T::Space::Sm, T::Space::Lg)
+                  .spacing(T::Space::Md)
+                  .align(FlexAlign::Center)
+                  .visible(false)
+                  .ref(m_busyRow)
+                  .children(
+                      ui::Spinner(16.0)
+                          .color(ColorRole::TextMuted)
+                          .spinning(false)
+                          .ref(m_busySpinner),
+                      ui::ProgressBar()
+                          .color(ColorRole::Accent)
+                          .grow(1.0)
+                          .ref(m_progressBar),
+                      ui::Text()
+                          .fontSize(T::Type::Caption)
+                          .color(ColorRole::TextMuted)
+                          .elide(TextElide::Right)
+                          .ref(m_busyLbl),
+                      ui::Btn(QStringLiteral("Cancel"))
+                          .icon(IconId::X)
+                          .iconSize(13.0)
+                          .font(T::Type::Caption, QFont::Medium)
+                          .variant(ButtonVariant::Subtle)
+                          .radius(T::Radius::Md)
+                          .controlHeight(T::ControlSize::Xs)
+                          .onClick([this]() { cancelActiveJob(); })
+                          .ref(m_cancelBtn)),
+              // Column Header
+              ui::HStack()
+                  .bg(ColorRole::SurfaceLow, T::Radius::None)
+                  .padding(T::Space::Sm, T::Space::Md)
+                  .spacing(T::Space::Sm)
+                  .ref(m_colHdr)
+                  .children(
+                      hdrLabel(QStringLiteral("Name"), TextAlign::Start, 0.0, 1.0),
+                      hdrLabel(QStringLiteral("Type"), TextAlign::End, kColTypeWidth, 0.0),
+                      hdrLabel(QStringLiteral("Size"), TextAlign::End, kColSizeWidth, 0.0),
+                      hdrLabel(QStringLiteral("Permissions"), TextAlign::End, kColModeWidth, 0.0)),
+              // Recycled Entry List
+              ui::Child(m_list, 1.0),
+              // Native StatusPage (No Archive Open / Empty Folder / Empty Search)
+              ui::StatusPage(
+                  QStringLiteral("No Archive Open"),
+                  QStringLiteral("Open an existing archive or create a new package to browse, preview, and extract files."))
+                  .icon(IconId::Archive, ColorRole::TextMuted)
+                  .primaryAction(QStringLiteral("Open Archive…"), [this]() { promptOpenArchive(); })
+                  .secondaryAction(QStringLiteral("Create Archive…"), [this]() { promptCreateArchive(); })
+                  .grow(1.0)
+                  .ref(m_statusPage),
+              // Bottom Status Footer
+              ui::HStack()
+                  .bg(ColorRole::SurfaceLow, T::Radius::None)
+                  .padding(T::Space::None, T::Space::Lg)
+                  .align(FlexAlign::Center)
+                  .fixedHeight(T::ControlSize::Footer)
+                  .children(
+                      ui::Text()
+                          .fontSize(T::Type::Caption)
+                          .color(ColorRole::TextMuted)
+                          .elide(TextElide::Right)
+                          .grow(1.0)
+                          .ref(m_statusLeft),
+                      ui::Text()
+                          .fontSize(T::Type::Caption)
+                          .color(ColorRole::TextSubtle)
+                          .ref(m_statusRight)))
+          .get();
 
-  m_statusLeft = new Label();
-  m_statusLeft->setFontSize(Tokens::Type::Caption);
-  m_statusLeft->setColorRole(ColorRole::TextMuted);
-  m_statusLeft->setElide(TextElide::Right);
-  footer->addChild(m_statusLeft, 1.0);
-
-  m_statusRight = new Label();
-  m_statusRight->setFontSize(Tokens::Type::Caption);
-  m_statusRight->setColorRole(ColorRole::TextSubtle);
-  footer->addChild(m_statusRight, 0.0);
-  browserPane->addChild(footer, 0.0);
+  auto* rootCol =
+      ui::VStack()
+          .bg(ColorRole::WindowBg, T::Radius::None)
+          .also([this](FlexItem* root) {
+            root->setOnDrop([this](const QList<QUrl>& urls, Qt::DropAction) {
+              for (const QUrl& u : urls) {
+                if (!u.isLocalFile()) continue;
+                const QString p = u.toLocalFile();
+                if (QFileInfo::exists(p) && !QFileInfo(p).isDir()) {
+                  openArchiveAsync(std::filesystem::path(p.toStdString()));
+                  break;
+                }
+              }
+            });
+          })
+          .children(
+              headerBar,
+              // Contextual Banner (Encrypted Archive / Read-Only Format Notice)
+              ui::VStack()
+                  .padding(T::Space::None, T::Space::Md)
+                  .children(
+                      ui::Banner()
+                          .dismissible(true)
+                          .revealed(false)
+                          .onDismissed([self = QPointer<ArchiveApp>(this)]() {
+                            if (auto* raw = self.data()) raw->m_bannerDismissed = true;
+                          })
+                          .ref(m_noticeBanner)),
+              // Responsive Split Workspace: Browser Pane + Collapsible Right Quick Preview Drawer
+              ui::OverlaySplitView()
+                  .sidebarOnRight(true)
+                  .collapseBreakpoint(860.0)
+                  .onCollapsedChanged([self = QPointer<ArchiveApp>(this)](bool) {
+                    auto* raw = self.data();
+                    if (!raw || !raw->m_splitView) return;
+                    raw->m_previewOpen = raw->m_splitView->isSidebarShown();
+                    if (raw->m_previewBtn) raw->m_previewBtn->setActive(raw->m_previewOpen);
+                    if (raw->m_previewOpen && raw->m_selectedRow >= 0) {
+                      raw->requestPreviewForRow(raw->m_selectedRow);
+                    }
+                  })
+                  .content(browserPane)
+                  .grow(1.0)
+                  .ref(m_splitView))
+          .get();
+  m_win->contentRoot()->addChild(rootCol, 1.0);
 
   buildPreviewDrawer();
 }
@@ -941,19 +938,21 @@ void ArchiveApp::syncNoticeBanner() {
                                  : QStringLiteral("Encrypted archive unlocked for this session."));
     m_noticeBanner->setButtonLabel(m_passphrase.empty() ? QStringLiteral("Enter Password") : QStringLiteral("Clear Password"));
     m_noticeBanner->setOnButtonClicked([self]() {
-      if (!self) return;
-      if (!self->m_passphrase.empty()) {
-        self->clearSessionPassphrase();
-        self->syncNoticeBanner();
-        self->m_win->showToast(QStringLiteral("Session passphrase cleared"), ToastTone::Neutral);
+      auto* raw = self.data();
+      if (!raw) return;
+      if (!raw->m_passphrase.empty()) {
+        raw->clearSessionPassphrase();
+        raw->syncNoticeBanner();
+        raw->m_win->showToast(QStringLiteral("Session passphrase cleared"), ToastTone::Neutral);
         return;
       }
-      self->promptPasswordThen([self](const std::string& pw) {
-        if (!self) return;
-        self->clearSessionPassphrase();
-        self->m_passphrase = pw;
-        self->syncNoticeBanner();
-        self->m_win->showToast(QStringLiteral("Passphrase ready for extraction"), ToastTone::Neutral);
+      raw->promptPasswordThen([self](const std::string& pw) {
+        auto* r = self.data();
+        if (!r) return;
+        r->clearSessionPassphrase();
+        r->m_passphrase = pw;
+        r->syncNoticeBanner();
+        r->m_win->showToast(QStringLiteral("Passphrase ready for extraction"), ToastTone::Neutral);
       });
     });
     m_noticeBanner->setRevealed(true);
@@ -1020,6 +1019,6 @@ void ArchiveApp::syncUi() {
   m_statusRight->setText(QStringLiteral("Zip-Slip Protected · Luciole"));
 }
 
-} // namespace lerpos::archive
+} // namespace lerp::archive
 
-LERPKIT_APP_ENTRY("archive", "org.lerp.ArchiveManager", "Archive", lerpos::archive::ArchiveApp)
+LERPKIT_APP_ENTRY("archive", "org.lerp.ArchiveManager", "Archive", lerp::archive::ArchiveApp)

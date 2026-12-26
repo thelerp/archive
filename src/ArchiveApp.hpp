@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ArchiveCore.h"
-#include "lerp/kit/LerpKit.hpp"
+#include <lerp/kit/UI.hpp>
 
 #include <QObject>
 #include <QPointF>
@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace lerpos::archive {
+namespace lerp::archive {
 
 inline constexpr qreal kPreviewDrawerWidth = 320.0;
 inline constexpr qreal kColTypeWidth = 68.0;
@@ -197,4 +197,4 @@ private:
   lerp::kit::Button* m_pvExtractBtn = nullptr;
 };
 
-} // namespace lerpos::archive
+} // namespace lerp::archive
